@@ -206,6 +206,30 @@ function cbioportalId(biospecimenId, sampleId) {
   return CELL_LINE_SAMPLE_ID_MAP[biospecimenId] ?? sampleId;
 }
 
+const LINK_ICON_STYLE =
+  "width:12px;height:12px;vertical-align:middle;margin-left:3px;border-radius:2px;display:inline-block;";
+const PEDCBIOPORTAL_ICON = "https://pbs.twimg.com/profile_images/448682169553006594/Uh7nmhLE_400x400.png";
+const DEPMAP_ICON = "https://depmap.org/portal/static/img/depmap.ico";
+// The DepMap logo is dark and disappears on the dark tooltip, so it sits on a
+// small white tile.
+const DEPMAP_ICON_STYLE = `${LINK_ICON_STYLE}background:#fff;padding:1px;`;
+
+// Tooltip line naming the sample, linked to where it can be looked up.
+// PBTA samples (and points with no cohort, e.g. Evo-devo) link to
+// PedcBioPortal; DepMap cell lines link to their DepMap portal page by cell
+// line name (sample_id); CHLA cell lines have no public page, so their name is
+// shown unlinked. Returns "" when the sample has no sample_id.
+function sampleLinkHtml(d) {
+  if (!d.sampleId) return "";
+  if (d.cohort === "CHLA") return `<br/>${d.sampleId}`;
+  if (d.cohort === "DepMap") {
+    const url = `https://depmap.org/portal/cell_line/${encodeURIComponent(d.sampleId)}?tab=overview`;
+    return `<br/><a href="${url}" target="_blank" rel="noreferrer">${d.sampleId}<img src="${DEPMAP_ICON}" style="${DEPMAP_ICON_STYLE}" /></a>`;
+  }
+  const id = cbioportalId(d.id, d.sampleId);
+  return `<br/><a href="https://pedcbioportal.kidsfirstdrc.org/patient?studyId=pbta_all&sampleId=${encodeURIComponent(id)}" target="_blank" rel="noreferrer">${id}<img src="${PEDCBIOPORTAL_ICON}" style="${LINK_ICON_STYLE}" /></a>`;
+}
+
 // Tab indices, named so reordering the <Tab> elements doesn't require
 // touching every activeTab === N check scattered through this file.
 const TAB_TUMORS = 0;
@@ -476,7 +500,7 @@ function drawBoxPlot(svg, { width, height, visibleGroups, log2Scale, corrected =
         .attr("stroke-width", highlighted ? 1.5 : 0.5)
         .style("cursor", "pointer")
         .on("mouseover", (e) =>
-          onHover(e, `<strong>${d.id}</strong>${d.sampleId ? `<br/><a href="https://pedcbioportal.kidsfirstdrc.org/patient?studyId=pbta_all&sampleId=${encodeURIComponent(cbioportalId(d.id, d.sampleId))}" target="_blank" rel="noreferrer">${cbioportalId(d.id, d.sampleId)}<img src="https://pbs.twimg.com/profile_images/448682169553006594/Uh7nmhLE_400x400.png" style="width:12px;height:12px;vertical-align:middle;margin-left:3px;border-radius:2px;display:inline-block;" /></a>` : ""}<br/>${label}${d.molecularSubtype ? `<br/>${d.molecularSubtype}` : ""}<br/>${axisLabel}: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}${enriched ? "<br/><em>tumor enriched</em>" : ""}`)
+          onHover(e, `<strong>${d.id}</strong>${sampleLinkHtml(d)}<br/>${label}${d.molecularSubtype ? `<br/>${d.molecularSubtype}` : ""}<br/>${axisLabel}: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}${enriched ? "<br/><em>tumor enriched</em>" : ""}`)
         )
         .on("mousemove", onMove)
         .on("mouseout", onLeave);
@@ -556,7 +580,7 @@ function drawEvoDevoPlot(svg, { width, height, evodevoPoints, log2Scale, correct
         .attr("stroke-width", 0.5)
         .style("cursor", "pointer")
         .on("mouseover", (e) =>
-          onHover(e, `<strong>${d.id}</strong>${d.sampleId ? `<br/><a href="https://pedcbioportal.kidsfirstdrc.org/patient?studyId=pbta_all&sampleId=${encodeURIComponent(cbioportalId(d.id, d.sampleId))}" target="_blank" rel="noreferrer">${cbioportalId(d.id, d.sampleId)}<img src="https://pbs.twimg.com/profile_images/448682169553006594/Uh7nmhLE_400x400.png" style="width:12px;height:12px;vertical-align:middle;margin-left:3px;border-radius:2px;display:inline-block;" /></a>` : ""}<br/>${region} — ${timepointDisplay(d.timepoint)}<br/>CPM: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}`)
+          onHover(e, `<strong>${d.id}</strong>${sampleLinkHtml(d)}<br/>${region} — ${timepointDisplay(d.timepoint)}<br/>CPM: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}`)
         )
         .on("mousemove", onMove)
         .on("mouseout", onLeave);
@@ -721,7 +745,7 @@ function drawEvoDevoWithTumorsPlot(svg, { width, height, evodevoPoints, visibleG
         .attr("stroke", textColor).attr("stroke-width", highlighted ? 1.5 : 0.5)
         .style("cursor", "pointer")
         .on("mouseover", (e) =>
-          onHover(e, `<strong>${d.id}</strong>${d.sampleId ? `<br/><a href="https://pedcbioportal.kidsfirstdrc.org/patient?studyId=pbta_all&sampleId=${encodeURIComponent(cbioportalId(d.id, d.sampleId))}" target="_blank" rel="noreferrer">${cbioportalId(d.id, d.sampleId)}<img src="https://pbs.twimg.com/profile_images/448682169553006594/Uh7nmhLE_400x400.png" style="width:12px;height:12px;vertical-align:middle;margin-left:3px;border-radius:2px;display:inline-block;" /></a>` : ""}<br/>${label}${d.molecularSubtype ? `<br/>${d.molecularSubtype}` : ""}<br/>${axisLabel}: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}${enriched ? "<br/><em>tumor enriched</em>" : ""}`)
+          onHover(e, `<strong>${d.id}</strong>${sampleLinkHtml(d)}<br/>${label}${d.molecularSubtype ? `<br/>${d.molecularSubtype}` : ""}<br/>${axisLabel}: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}${enriched ? "<br/><em>tumor enriched</em>" : ""}`)
         )
         .on("mousemove", onMove).on("mouseout", onLeave);
     });
@@ -762,7 +786,7 @@ function drawEvoDevoWithTumorsPlot(svg, { width, height, evodevoPoints, visibleG
         .attr("r", 3).attr("fill", color).attr("fill-opacity", opacity.evoDevoDot)
         .attr("stroke", textColor).attr("stroke-width", 0.5).style("cursor", "pointer")
         .on("mouseover", (e) =>
-          onHover(e, `<strong>${d.id}</strong>${d.sampleId ? `<br/><a href="https://pedcbioportal.kidsfirstdrc.org/patient?studyId=pbta_all&sampleId=${encodeURIComponent(cbioportalId(d.id, d.sampleId))}" target="_blank" rel="noreferrer">${cbioportalId(d.id, d.sampleId)}<img src="https://pbs.twimg.com/profile_images/448682169553006594/Uh7nmhLE_400x400.png" style="width:12px;height:12px;vertical-align:middle;margin-left:3px;border-radius:2px;display:inline-block;" /></a>` : ""}<br/>${region} — ${timepointDisplay(d.timepoint)}<br/>CPM: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}`)
+          onHover(e, `<strong>${d.id}</strong>${sampleLinkHtml(d)}<br/>${region} — ${timepointDisplay(d.timepoint)}<br/>CPM: ${xform(d).toFixed(3)}<br/>${d.rnaLibrary ?? "—"}`)
         )
         .on("mousemove", onMove).on("mouseout", onLeave);
     });
@@ -907,15 +931,23 @@ export default function PlotArea({
     // controls (is_independent_primary === null) are unaffected by this filter.
     const filtered = pts.filter((d) => d.isCellLine || d.isIndependentPrimary !== false);
 
+    // Tumor/control groups are keyed by cohort + histology, since the same
+    // plot_group name can mean different populations across control cohorts.
+    // Cell lines are keyed by histology alone, so PBTA, DepMap and CHLA lines
+    // of the same cancer type share one box; each point keeps its own cohort.
+    const groupKeyFor = (d, isCellLineGroup) =>
+      isCellLineGroup ? `Cell Line::${d.histology}` : `${d.cohort ?? ""}::${d.histology}`;
+
     const groupByHistology = (src, isCellLineGroup) =>
-      Array.from(d3.group(src, (d) => `${d.cohort ?? ""}::${d.histology}`), ([groupKey, values]) => {
+      Array.from(d3.group(src, (d) => groupKeyFor(d, isCellLineGroup)), ([groupKey, values]) => {
         const histology = values[0].histology;
         const isTumor = !isCellLineGroup && values[0].cohort === "PBTA";
         const isControl = !isCellLineGroup && !isTumor;
         return {
           key: groupKey, name: histology, label: histologyLabel(histology), values, isTumor, isControl,
           isCellLine: isCellLineGroup,
-          cohort: values[0]?.cohort ?? null,
+          // A cell-line group can mix cohorts, so it has no single cohort.
+          cohort: isCellLineGroup ? null : values[0]?.cohort ?? null,
           stats: boxStats(values.map((d) => cpmValue(d, corrected))),
         };
       });
