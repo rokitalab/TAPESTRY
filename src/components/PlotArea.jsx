@@ -214,16 +214,39 @@ const DEPMAP_ICON = "https://depmap.org/portal/static/img/depmap.ico";
 // small white tile.
 const DEPMAP_ICON_STYLE = `${LINK_ICON_STYLE}background:#fff;padding:1px;`;
 
+// Maps DepMap cell-line names (sample_id) to their DepMap model IDs, which the
+// DepMap portal's cell-line pages are keyed by. Source: depmap_model_id in
+// cohort-depmap-chla-histologies.tsv (pbta-tumor-enriched-junctions v4). That
+// column isn't loaded into the database, so new DepMap lines must be added here.
+const DEPMAP_MODEL_ID_MAP = {
+  "AM38": "ACH-000269",
+  "BT12": "ACH-000160",
+  "D341MED": "ACH-000095",
+  "DAOY": "ACH-000211",
+  "GB1": "ACH-000738",
+  "H4": "ACH-000389",
+  "KG1C": "ACH-000126",
+  "KNS42": "ACH-000622",
+  "LN235": "ACH-000591",
+  "M059K": "ACH-000152",
+  "ONS76": "ACH-000776",
+  "SF172": "ACH-000887",
+  "SF268": "ACH-000655",
+  "SF539": "ACH-000273",
+};
+
 // Tooltip line naming the sample, linked to where it can be looked up.
 // PBTA samples (and points with no cohort, e.g. Evo-devo) link to
-// PedcBioPortal; DepMap cell lines link to their DepMap portal page by cell
-// line name (sample_id); CHLA cell lines have no public page, so their name is
-// shown unlinked. Returns "" when the sample has no sample_id.
+// PedcBioPortal; DepMap cell lines link to their DepMap portal page by model
+// ID (DEPMAP_MODEL_ID_MAP, falling back to the cell line name for lines not in
+// the map); CHLA cell lines have no public page, so their name is shown
+// unlinked. Returns "" when the sample has no sample_id.
 function sampleLinkHtml(d) {
   if (!d.sampleId) return "";
   if (d.cohort === "CHLA") return `<br/>${d.sampleId}`;
   if (d.cohort === "DepMap") {
-    const url = `https://depmap.org/portal/cell_line/${encodeURIComponent(d.sampleId)}?tab=overview`;
+    const modelId = DEPMAP_MODEL_ID_MAP[d.sampleId] ?? d.sampleId;
+    const url = `https://depmap.org/portal/cell_line/${encodeURIComponent(modelId)}?tab=overview`;
     return `<br/><a href="${url}" target="_blank" rel="noreferrer">${d.sampleId}<img src="${DEPMAP_ICON}" style="${DEPMAP_ICON_STYLE}" /></a>`;
   }
   const id = cbioportalId(d.id, d.sampleId);
